@@ -40,14 +40,16 @@
             border-bottom: 1px solid #e2dcd0;
         }
         .text-box-glass {
-            background: rgba(20, 25, 28, 0.65);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(20, 25, 28, 0.14);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
         }
         .logo-card-glass {
-            background: rgba(20, 25, 28, 0.42);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(20, 25, 28, 0.10);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
         }
         .wood-amp {
             background: linear-gradient(135deg, #6e3514 0%, #c86d31 45%, #8b4513 75%, #e08e55 100%);
@@ -127,11 +129,11 @@
                     <i class="fa-solid fa-water text-aqualight"></i> Conforto, Madeira & Sofisticação
                 </div>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                    Transformamos o seu espaço em um <span class="text-[#f39c63] font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">refúgio de lazer</span>.
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+                    Transformamos o seu espaço em um <span class="text-[#f39c63] font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">refúgio de lazer</span>.
                 </h1>
 
-                <p class="text-gray-100 text-base sm:text-lg leading-relaxed font-normal drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+                <p class="text-gray-100 text-base sm:text-lg leading-relaxed font-normal drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
                     Especialistas em instalação de <strong class="font-semibold text-white">hidromassagens, decks de madeira, piscinas e pergolados</strong>. Projetos sob medida para áreas grandes ou compactas, com acabamento impecável.
                 </p>
 
@@ -152,8 +154,8 @@
                     <div class="w-44 mx-auto mb-5 p-2 rounded-2xl bg-black/55 border border-white/15 shadow-lg">
                         <img src="{{ url_for('static', filename='img/1.png') }}" alt="Deck & Art Logo" class="w-full h-auto rounded-xl object-contain">
                     </div>
-                    <h2 class="text-xl font-semibold text-white mb-2 leading-snug drop-shadow">Lazer de verdade não depende de espaço grande</h2>
-                    <p class="text-sm text-gray-200 leading-relaxed drop-shadow">Adaptamos projetos completos de hidro e deck até mesmo para terraços e áreas compactas.</p>
+                    <h2 class="text-xl font-semibold text-white mb-2 leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">Lazer de verdade não depende de espaço grande</h2>
+                    <p class="text-sm text-gray-200 leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">Adaptamos projetos completos de hidro e deck até mesmo para terraços e áreas compactas.</p>
                 </div>
             </div>
         </div>
@@ -434,7 +436,7 @@
     <!-- FOOTER -->
     <footer id="contato" class="bg-charcoal py-12 text-center text-gray-300 text-sm">
         <div class="max-w-7xl mx-auto px-4 flex flex-col items-center gap-4">
-            <p class="font-brand text-white font-bold tracking-wider">DECK <span class="wood-amp font-extrabold">&</span> ART — HIDROMASSAGEM & LAZER</p>
+            <p class="font-brand text-white font-bold tracking-wider">DECK <span class="wood-amp font-extrabold">&</span> ART</p>
             <div class="flex items-center gap-6 mt-2">
                 <a href="https://www.instagram.com/deckeart.hidromassagem" target="_blank" class="text-gray-300 hover:text-pink-400 transition flex items-center gap-2">
                     <i class="fa-brands fa-instagram text-xl text-pink-500"></i> Siga no Instagram
