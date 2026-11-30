@@ -115,14 +115,11 @@
 
     <!-- HERO SECTION COM VÍDEO DE FUNDO -->
     <section id="inicio" class="relative min-h-[85vh] md:min-h-screen flex items-center pt-20 overflow-hidden">
-        <!-- Vídeo de Fundo Responsivo -->
-        <video autoplay muted loop playsinline poster="{{ url_for('static', filename='img/10.png') }}" class="absolute inset-0 w-full h-full object-cover z-0">
+        <!-- Vídeo de Fundo Responsivo (100% original e nítido) -->
+        <video autoplay muted loop playsinline poster="{{ url_for('static', filename='img/10.png') }}" class="absolute inset-0 w-full h-full object-cover z-0 opacity-100">
             <source src="{{ url_for('static', filename='img/fundo-deck.mp4') }}" type="video/mp4">
             Seu navegador não suporta vídeos em HTML5.
         </video>
-
-        <!-- Camada escura translúcida mais suave (mais clara para destacar o vídeo) -->
-        <div class="absolute inset-0 bg-black/30 z-10"></div>
 
         <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid lg:grid-cols-12 gap-12 items-center w-full">
             <div class="lg:col-span-7 space-y-6 p-8 rounded-3xl text-box-glass shadow-2xl">
@@ -130,11 +127,11 @@
                     <i class="fa-solid fa-water text-aqualight"></i> Conforto, Madeira & Sofisticação
                 </div>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-md">
-                    Transformamos o seu espaço em um <span class="text-[#f39c63] font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]">refúgio de lazer</span>.
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                    Transformamos o seu espaço em um <span class="text-[#f39c63] font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">refúgio de lazer</span>.
                 </h1>
 
-                <p class="text-gray-100 text-base sm:text-lg leading-relaxed font-normal drop-shadow">
+                <p class="text-gray-100 text-base sm:text-lg leading-relaxed font-normal drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
                     Especialistas em instalação de <strong class="font-semibold text-white">hidromassagens, decks de madeira, piscinas e pergolados</strong>. Projetos sob medida para áreas grandes ou compactas, com acabamento impecável.
                 </p>
 
