@@ -20,7 +20,7 @@
             <div class="text-center mb-6">
                 <span class="text-xs font-semibold uppercase tracking-widest text-[#1c7c94]">Área Restrita</span>
                 <h1 class="text-2xl font-bold text-[#4a2c18] mt-1">Deck & Art — Admin</h1>
-                <p class="text-sm text-[#5c6468] mt-1">Acesse para aprovar fotos e comentários de clientes.</p>
+                <p class="text-sm text-[#5c6468] mt-1">Acesse para gerenciar clientes, ordens de serviço, fotos e comentários.</p>
             </div>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -54,11 +54,17 @@
     {% else %}
     <!-- TOPO DO PAINEL -->
     <header class="bg-white border-b border-[#e2dcd0] sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <span class="font-bold text-lg text-[#4a2c18]">DECK & ART</span>
-                <span class="text-xs px-2.5 py-1 rounded-full bg-[#ede8df] text-[#8b4c24] font-semibold">Moderação</span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-[#ede8df] text-[#8b4c24] font-semibold hidden sm:inline">Admin</span>
             </div>
+            <nav class="hidden md:flex items-center gap-5 text-xs font-semibold uppercase tracking-wide text-[#5c6468]">
+                <a href="#depoimentos" class="hover:text-[#4a2c18]">Depoimentos</a>
+                <a href="#midias" class="hover:text-[#4a2c18]">Mídias</a>
+                <a href="#clientes" class="hover:text-[#4a2c18]">Clientes</a>
+                <a href="#ordens" class="hover:text-[#4a2c18]">Ordens de Serviço</a>
+            </nav>
             <div class="flex items-center gap-4 text-sm">
                 <a href="{{ url_for('index') }}" target="_blank" class="text-[#1c7c94] hover:underline font-medium">Ver Site</a>
                 <a href="{{ url_for('admin_logout') }}" class="px-3.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">Sair</a>
@@ -76,7 +82,7 @@
         {% endwith %}
 
         <!-- PENDENTES DE APROVAÇÃO -->
-        <section>
+        <section id="depoimentos">
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h2 class="text-2xl font-bold text-[#4a2c18]">Aguardando Aprovação ({{ pendentes|length }})</h2>
@@ -221,7 +227,340 @@
             </div>
             {% endif %}
         </section>
+
+        <!-- CADASTRO DE CLIENTES -->
+        <section id="clientes" class="pt-6 border-t border-[#e2dcd0] space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-[#4a2c18]">Cadastro de Clientes ({{ clientes|length }})</h2>
+                <p class="text-sm text-[#5c6468]">Cadastre o cliente primeiro para preencher automaticamente os dados na Ordem de Serviço.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin_novo_cliente') }}" class="bg-white rounded-3xl border border-[#e2dcd0] p-6 sm:p-8 shadow-sm space-y-4">
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Nome Completo *</label>
+                        <input type="text" name="nome" required placeholder="Ex.: João Silva" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Telefone / WhatsApp *</label>
+                        <input type="text" name="telefone" required placeholder="Ex.: (31) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">E-mail (opcional)</label>
+                        <input type="email" name="email" placeholder="Ex.: cliente@email.com" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Endereço</label>
+                        <input type="text" name="endereco" placeholder="Rua, número, bairro e cidade" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Observações</label>
+                        <input type="text" name="observacoes" placeholder="Ex.: Preferência por atendimento à tarde" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                </div>
+                <button type="submit" class="px-7 py-3 rounded-xl bg-[#1c7c94] hover:bg-[#166275] text-white font-semibold text-sm transition">
+                    <i class="fa-solid fa-user-plus mr-1.5"></i> Cadastrar Cliente
+                </button>
+            </form>
+
+            {% if clientes %}
+            <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-[#ede8df] text-[#4a2c18] text-xs uppercase">
+                            <tr>
+                                <th class="px-4 py-3">Nome</th>
+                                <th class="px-4 py-3">WhatsApp</th>
+                                <th class="px-4 py-3">Endereço</th>
+                                <th class="px-4 py-3 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#e2dcd0]">
+                            {% for c in clientes %}
+                            <tr class="hover:bg-[#f7f5f0]">
+                                <td class="px-4 py-3 font-semibold text-[#4a2c18]">{{ c['nome'] }}</td>
+                                <td class="px-4 py-3 text-[#5c6468]">{{ c['telefone'] }}</td>
+                                <td class="px-4 py-3 text-[#5c6468]">{{ c['endereco'] or '—' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex items-center gap-2">
+                                        <button type="button"
+                                            onclick='abrirModalEditarCliente({{ c["id"] }}, {{ c["nome"]|tojson }}, {{ c["telefone"]|tojson }}, {{ (c["email"] or "")|tojson }}, {{ (c["endereco"] or "")|tojson }}, {{ (c["observacoes"] or "")|tojson }})'
+                                            class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">
+                                            <i class="fa-solid fa-pen mr-1"></i> Editar
+                                        </button>
+                                        <form method="POST" action="{{ url_for('admin_excluir_cliente', cliente_id=c['id']) }}" onsubmit="return confirm('Excluir este cliente e todas as ordens de serviço dele?');">
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                                                <i class="fa-solid fa-trash mr-1"></i> Excluir
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ORDENS DE SERVIÇO -->
+        <section id="ordens" class="pt-6 border-t border-[#e2dcd0] space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-[#4a2c18]">Ordens de Serviço ({{ ordens|length }})</h2>
+                <p class="text-sm text-[#5c6468]">Digite o nome do cliente cadastrado para preencher automaticamente os dados, escolha o serviço e gere o PDF (parcelamento em até 18x).</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin_nova_os') }}" class="bg-white rounded-3xl border border-[#e2dcd0] p-6 sm:p-8 shadow-sm space-y-4">
+                <div class="grid sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Nome do Cliente *</label>
+                        <input type="text" id="os_cliente_nome" list="lista_clientes_os" required autocomplete="off" placeholder="Digite para buscar..."
+                               class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                        <datalist id="lista_clientes_os"></datalist>
+                        <input type="hidden" name="cliente_id" id="os_cliente_id" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">WhatsApp (auto)</label>
+                        <input type="text" id="os_cliente_telefone" readonly placeholder="Preenchido automaticamente"
+                               class="w-full px-4 py-3 rounded-xl bg-[#ede8df]/60 border border-[#e2dcd0] text-sm text-[#5c6468]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Endereço (auto)</label>
+                        <input type="text" id="os_cliente_endereco" readonly placeholder="Preenchido automaticamente"
+                               class="w-full px-4 py-3 rounded-xl bg-[#ede8df]/60 border border-[#e2dcd0] text-sm text-[#5c6468]">
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Tipo de Serviço *</label>
+                        <select name="tipo_servico" required class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                            <option value="Instalação de Hidromassagem">Instalação de Hidromassagem</option>
+                            <option value="Deck de Madeira">Deck de Madeira</option>
+                            <option value="Manutenções">Manutenções</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Valor Estimado (R$)</label>
+                        <input type="text" id="os_valor_estimado" name="valor_estimado" placeholder="Ex.: 4500,00"
+                               class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Forma de Pagamento</label>
+                        <select name="forma_pagamento" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                            <option value="Cartão de Crédito (até 18x)">Cartão de Crédito (até 18x)</option>
+                            <option value="Pix / Dinheiro">Pix / Dinheiro</option>
+                            <option value="Entrada + Parcelado no Cartão">Entrada + Parcelado no Cartão</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 items-start">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Parcelamento (até 18x)</label>
+                        <select id="os_parcelas" name="parcelas" class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                            <option value="1">À vista / 1x</option>
+                            {% for n in range(2, 19) %}
+                            <option value="{{ n }}">{{ n }}x no cartão</option>
+                            {% endfor %}
+                        </select>
+                        <p id="os_resumo_parcela" class="text-xs text-[#1c7c94] font-semibold mt-1"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Informações / Descrição do Serviço *</label>
+                        <textarea name="descricao_servico" rows="3" required placeholder="Descreva medidas, tipo de madeira, elétrica/hidráulica, prazo e observações..."
+                                  class="w-full px-4 py-3 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="px-7 py-3 rounded-xl bg-[#8b4c24] hover:bg-[#c86d31] text-white font-semibold text-sm transition">
+                    <i class="fa-solid fa-file-pdf mr-1.5"></i> Gerar Ordem de Serviço
+                </button>
+            </form>
+
+            {% if ordens %}
+            <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-[#ede8df] text-[#4a2c18] text-xs uppercase">
+                            <tr>
+                                <th class="px-4 py-3">OS</th>
+                                <th class="px-4 py-3">Cliente</th>
+                                <th class="px-4 py-3">Serviço</th>
+                                <th class="px-4 py-3">Valor</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#e2dcd0]">
+                            {% for os in ordens %}
+                            <tr class="hover:bg-[#f7f5f0]">
+                                <td class="px-4 py-3 font-bold text-[#4a2c18]">{{ os['numero_os'] }}</td>
+                                <td class="px-4 py-3 font-medium">{{ os['cliente_nome'] }}</td>
+                                <td class="px-4 py-3 text-[#5c6468]">{{ os['tipo_servico'] }}</td>
+                                <td class="px-4 py-3 text-[#4a2c18] font-semibold">
+                                    {{ formatar_brl(os['valor_estimado']) }}
+                                    {% if os['parcelas'] > 1 %}
+                                    <span class="block text-[11px] text-[#1c7c94] font-normal">em {{ os['parcelas'] }}x</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="text-xs px-2.5 py-1 rounded-full bg-[#ede8df] text-[#4a2c18] font-semibold">{{ os['status'] }}</span>
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                        <a href="{{ url_for('admin_ver_os', os_id=os['id']) }}" class="px-2.5 py-1.5 rounded-lg bg-[#1c7c94] hover:bg-[#166275] text-white text-xs font-semibold transition">
+                                            <i class="fa-solid fa-eye mr-1"></i> Ver / Editar
+                                        </a>
+                                        <a href="{{ url_for('admin_os_pdf', os_id=os['id']) }}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-[#ede8df] hover:bg-[#e2dcd0] text-[#4a2c18] text-xs font-semibold transition">
+                                            <i class="fa-solid fa-file-pdf"></i> PDF
+                                        </a>
+                                        <form method="POST" action="{{ url_for('admin_excluir_os', os_id=os['id']) }}" onsubmit="return confirm('Excluir a OS {{ os['numero_os'] }}?');">
+                                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </section>
     </main>
+
+    <!-- MODAL EDITAR CLIENTE -->
+    <div id="modalEditarCliente" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl border border-[#e2dcd0] max-w-lg w-full p-6 sm:p-8 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-[#4a2c18]">Editar Cliente</h3>
+                <button type="button" onclick="fecharModalEditarCliente()" class="text-[#5c6468] hover:text-[#4a2c18] text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="formEditarCliente" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Nome Completo *</label>
+                    <input type="text" id="edit_cliente_nome" name="nome" required class="w-full px-4 py-2.5 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm">
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">WhatsApp *</label>
+                        <input type="text" id="edit_cliente_telefone" name="telefone" required class="w-full px-4 py-2.5 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">E-mail</label>
+                        <input type="email" id="edit_cliente_email" name="email" class="w-full px-4 py-2.5 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Endereço</label>
+                    <input type="text" id="edit_cliente_endereco" name="endereco" class="w-full px-4 py-2.5 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Observações</label>
+                    <input type="text" id="edit_cliente_observacoes" name="observacoes" class="w-full px-4 py-2.5 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="fecharModalEditarCliente()" class="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#8b4c24] hover:bg-[#c86d31] text-white text-sm font-semibold">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Autocompletar cliente na OS
+        const osClienteNome = document.getElementById('os_cliente_nome');
+        const listaClientesOs = document.getElementById('lista_clientes_os');
+        const osClienteId = document.getElementById('os_cliente_id');
+        const osClienteTelefone = document.getElementById('os_cliente_telefone');
+        const osClienteEndereco = document.getElementById('os_cliente_endereco');
+        const mapaClientes = new Map();
+
+        async function buscarClientesOs(termo) {
+            const res = await fetch(`/admin/api/clientes?q=${encodeURIComponent(termo)}`);
+            const dados = await res.json();
+            listaClientesOs.innerHTML = '';
+            mapaClientes.clear();
+
+            dados.forEach(c => {
+                mapaClientes.set(c.nome, c);
+                const opt = document.createElement('option');
+                opt.value = c.nome;
+                listaClientesOs.appendChild(opt);
+            });
+
+            const match = mapaClientes.get(osClienteNome.value);
+            if (match) {
+                osClienteId.value = match.id;
+                osClienteTelefone.value = match.telefone || '';
+                osClienteEndereco.value = match.endereco || '';
+            } else {
+                osClienteId.value = '';
+                osClienteTelefone.value = '';
+                osClienteEndereco.value = '';
+            }
+        }
+
+        if (osClienteNome) {
+            osClienteNome.addEventListener('focus', () => buscarClientesOs(osClienteNome.value.trim()));
+            osClienteNome.addEventListener('input', () => buscarClientesOs(osClienteNome.value.trim()));
+        }
+
+        // Cálculo automático da parcela (até 18x)
+        const osValor = document.getElementById('os_valor_estimado');
+        const osParcelas = document.getElementById('os_parcelas');
+        const osResumo = document.getElementById('os_resumo_parcela');
+
+        function atualizarParcela() {
+            if (!osValor || !osParcelas || !osResumo) return;
+            let raw = osValor.value.trim().replace('R$', '').replace(/\s/g, '');
+            if (raw.includes(',') && raw.includes('.')) {
+                raw = raw.replace(/\./g, '').replace(',', '.');
+            } else if (raw.includes(',')) {
+                raw = raw.replace(',', '.');
+            }
+            const valor = parseFloat(raw);
+            const n = parseInt(osParcelas.value, 10) || 1;
+            if (!isNaN(valor) && valor > 0 && n > 1) {
+                const parc = (valor / n).toFixed(2).replace('.', ',');
+                osResumo.textContent = `Estimativa sem juros: ${n}x de R$ ${parc}`;
+            } else {
+                osResumo.textContent = '';
+            }
+        }
+
+        if (osValor && osParcelas) {
+            osValor.addEventListener('input', atualizarParcela);
+            osParcelas.addEventListener('change', atualizarParcela);
+        }
+
+        // Modal Editar Cliente
+        function abrirModalEditarCliente(id, nome, telefone, email, endereco, observacoes) {
+            document.getElementById('formEditarCliente').action = `/admin/clientes/editar/${id}`;
+            document.getElementById('edit_cliente_nome').value = nome;
+            document.getElementById('edit_cliente_telefone').value = telefone;
+            document.getElementById('edit_cliente_email').value = email;
+            document.getElementById('edit_cliente_endereco').value = endereco;
+            document.getElementById('edit_cliente_observacoes').value = observacoes;
+            const modal = document.getElementById('modalEditarCliente');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function fecharModalEditarCliente() {
+            const modal = document.getElementById('modalEditarCliente');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
     {% endif %}
 
 </body>
