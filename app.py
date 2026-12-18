@@ -55,7 +55,6 @@ if _ADMIN_PASSWORD_HASH:
 elif _ADMIN_PASSWORD_PLAIN:
     ADMIN_PASSWORD_HASH = generate_password_hash(_ADMIN_PASSWORD_PLAIN)
 else:
-    # Fallback efêmero caso nenhuma variável de senha esteja configurada no servidor
     ADMIN_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(24))
     print("AVISO: ADMIN_PASSWORD_HASH / ADMIN_PASSWORD não configurados no ambiente.")
 
@@ -147,6 +146,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS ordens_servico (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 numero_os TEXT NOT NULL UNIQUE,
+                token_publico TEXT UNIQUE,
                 cliente_id INTEGER NOT NULL,
                 tipo_servico TEXT NOT NULL,
                 descricao_servico TEXT NOT NULL,
@@ -158,6 +158,18 @@ def init_db():
                 FOREIGN KEY (cliente_id) REFERENCES clientes (id) ON DELETE CASCADE
             )
         """)
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(ordens_servico)").fetchall()]
+        if "token_publico" not in cols:
+            conn.execute("ALTER TABLE ordens_servico ADD COLUMN token_publico TEXT")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_os_token ON ordens_servico(token_publico)")
+        sem_token = conn.execute(
+            "SELECT id FROM ordens_servico WHERE token_publico IS NULL OR token_publico = ''"
+        ).fetchall()
+        for row in sem_token:
+            conn.execute(
+                "UPDATE ordens_servico SET token_publico = ? WHERE id = ?",
+                (secrets.token_urlsafe(18), row["id"])
+            )
 
 
 init_db()
@@ -292,6 +304,127 @@ def quebrar_texto(c, texto, max_largura, fonte="Helvetica", tamanho=10):
     if linha_atual:
         linhas.append(linha_atual)
     return linhas or [""]
+
+
+def _gerar_pdf_os(ordem):
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer, pagesize=A4)
+    largura, altura = A4
+
+    # Cabeçalho
+    c.setFillColor(colors.HexColor("#4a2c18"))
+    c.rect(0, altura - 3.2 * cm, largura, 3.2 * cm, fill=1, stroke=0)
+
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawString(2 * cm, altura - 1.5 * cm, "DECK & ART")
+    c.setFont("Helvetica", 10)
+    c.drawString(2 * cm, altura - 2.2 * cm, "Decks de Madeira • Hidromassagem • Piscinas • Pergolados • Manutenções")
+
+    c.setFont("Helvetica-Bold", 14)
+    c.drawRightString(largura - 2 * cm, altura - 1.5 * cm, f"ORDEM DE SERVIÇO: {ordem['numero_os']}")
+    c.setFont("Helvetica", 9)
+    data_str = ordem["criado_em"][:16] if ordem["criado_em"] else datetime.now().strftime("%Y-%m-%d %H:%M")
+    c.drawRightString(largura - 2 * cm, altura - 2.2 * cm, f"Emitida em: {data_str} | Status: {ordem['status']}")
+
+    y = altura - 4.5 * cm
+
+    # Dados do Cliente
+    c.setFillColor(colors.HexColor("#1c7c94"))
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2 * cm, y, "DADOS DO CLIENTE")
+    y -= 0.25 * cm
+    c.setStrokeColor(colors.HexColor("#e2dcd0"))
+    c.line(2 * cm, y, largura - 2 * cm, y)
+    y -= 0.7 * cm
+
+    c.setFillColor(colors.HexColor("#262b2d"))
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(2 * cm, y, "Nome:")
+    c.setFont("Helvetica", 10)
+    c.drawString(4.5 * cm, y, ordem["cliente_nome"])
+    y -= 0.6 * cm
+
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(2 * cm, y, "WhatsApp:")
+    c.setFont("Helvetica", 10)
+    c.drawString(4.5 * cm, y, ordem["cliente_telefone"])
+    if ordem["cliente_email"]:
+        c.setFont("Helvetica-Bold", 10)
+        c.drawString(10.5 * cm, y, "E-mail:")
+        c.setFont("Helvetica", 10)
+        c.drawString(12.2 * cm, y, ordem["cliente_email"])
+    y -= 0.6 * cm
+
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(2 * cm, y, "Endereço:")
+    c.setFont("Helvetica", 10)
+    c.drawString(4.5 * cm, y, ordem["cliente_endereco"] or "Não informado")
+    y -= 1.2 * cm
+
+    # Dados do Serviço
+    c.setFillColor(colors.HexColor("#1c7c94"))
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2 * cm, y, "DETALHES DO SERVIÇO")
+    y -= 0.25 * cm
+    c.line(2 * cm, y, largura - 2 * cm, y)
+    y -= 0.7 * cm
+
+    c.setFillColor(colors.HexColor("#262b2d"))
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(2 * cm, y, "Categoria:")
+    c.setFont("Helvetica", 10)
+    c.drawString(4.5 * cm, y, ordem["tipo_servico"])
+    y -= 0.8 * cm
+
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(2 * cm, y, "Descrição:")
+    y -= 0.55 * cm
+    c.setFont("Helvetica", 10)
+    linhas = quebrar_texto(c, ordem["descricao_servico"], largura - 4 * cm, "Helvetica", 10)
+    for linha in linhas:
+        c.drawString(2 * cm, y, linha)
+        y -= 0.55 * cm
+        if y < 6 * cm:
+            c.showPage()
+            y = altura - 3 * cm
+
+    y -= 0.8 * cm
+
+    # Valores e Pagamento
+    c.setFillColor(colors.HexColor("#f7f5f0"))
+    c.rect(2 * cm, y - 2.4 * cm, largura - 4 * cm, 2.8 * cm, fill=1, stroke=1)
+
+    c.setFillColor(colors.HexColor("#4a2c18"))
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2.5 * cm, y - 0.1 * cm, "VALORES E CONDIÇÕES DE PAGAMENTO")
+
+    c.setFillColor(colors.HexColor("#262b2d"))
+    c.setFont("Helvetica-Bold", 12)
+    c.drawString(2.5 * cm, y - 0.95 * cm, f"Valor Total: {formatar_brl(ordem['valor_estimado'])}")
+
+    c.setFont("Helvetica", 10)
+    c.drawString(2.5 * cm, y - 1.55 * cm, f"Forma de pagamento: {ordem['forma_pagamento']}")
+    if ordem["parcelas"] > 1 and ordem["valor_estimado"] > 0:
+        valor_parcela = ordem["valor_estimado"] / ordem["parcelas"]
+        c.drawString(
+            2.5 * cm,
+            y - 2.05 * cm,
+            f"Parcelamento: {ordem['parcelas']}x de {formatar_brl(valor_parcela)} (dividimos em até 18x no cartão)"
+        )
+    else:
+        c.drawString(2.5 * cm, y - 2.05 * cm, "Condição: À vista (também dividimos em até 18x no cartão)")
+
+    # Rodapé
+    c.setFillColor(colors.HexColor("#5c6468"))
+    c.setFont("Helvetica", 9)
+    c.drawCentredString(largura / 2, 2.2 * cm, "Deck & Art | WhatsApp: (31) 98789-4164 | Instagram: @deckeart.hidromassagem")
+    c.drawCentredString(largura / 2, 1.7 * cm, "https://deckart.pythonanywhere.com/")
+
+    c.showPage()
+    c.save()
+    buffer.seek(0)
+    return buffer
 
 
 @app.route("/")
@@ -623,14 +756,15 @@ def admin_nova_os():
         ultimo = conn.execute("SELECT MAX(id) AS max_id FROM ordens_servico").fetchone()
         proximo_num = (ultimo["max_id"] or 0) + 1
         numero_os = f"OS-{proximo_num:04d}"
+        token_publico = secrets.token_urlsafe(18)
 
         cur = conn.execute(
             """
             INSERT INTO ordens_servico
-                (numero_os, cliente_id, tipo_servico, descricao_servico, valor_estimado, forma_pagamento, parcelas, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'Aberta')
+                (numero_os, token_publico, cliente_id, tipo_servico, descricao_servico, valor_estimado, forma_pagamento, parcelas, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Aberta')
             """,
-            (numero_os, cliente_id, tipo_servico, descricao_servico, valor_estimado, forma_pagamento, parcelas)
+            (numero_os, token_publico, cliente_id, tipo_servico, descricao_servico, valor_estimado, forma_pagamento, parcelas)
         )
         nova_id = cur.lastrowid
 
@@ -689,7 +823,16 @@ def admin_ver_os(os_id):
         flash("Ordem de Serviço não encontrada.", "erro")
         return redirect(url_for("admin_painel") + "#ordens")
 
-    url_pdf = url_for("admin_os_pdf", os_id=os_id, _external=True)
+    token_publico = ordem["token_publico"]
+    if not token_publico:
+        token_publico = secrets.token_urlsafe(18)
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE ordens_servico SET token_publico = ? WHERE id = ?",
+                (token_publico, os_id)
+            )
+
+    url_pdf = url_for("os_publica_pdf", token=token_publico, _external=True)
     valor_parcela = (ordem["valor_estimado"] / ordem["parcelas"]) if ordem["parcelas"] > 0 else ordem["valor_estimado"]
     tel_limpo = limpar_telefone(ordem["cliente_telefone"])
 
@@ -701,6 +844,32 @@ def admin_ver_os(os_id):
         valor_parcela=valor_parcela,
         tel_limpo=tel_limpo,
         formatar_brl=formatar_brl
+    )
+
+
+@app.route("/os/<token>/pdf")
+def os_publica_pdf(token):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token or ""):
+        return "Link inválido.", 404
+
+    with get_db() as conn:
+        ordem = conn.execute("""
+            SELECT os.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone,
+                   c.email AS cliente_email, c.endereco AS cliente_endereco
+            FROM ordens_servico os
+            JOIN clientes c ON c.id = os.cliente_id
+            WHERE os.token_publico = ?
+        """, (token,)).fetchone()
+
+    if not ordem:
+        return "Ordem de Serviço não encontrada.", 404
+
+    buffer = _gerar_pdf_os(ordem)
+    return send_file(
+        buffer,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=f"{ordem['numero_os']}.pdf"
     )
 
 
@@ -719,124 +888,7 @@ def admin_os_pdf(os_id):
     if not ordem:
         return "Ordem de Serviço não encontrada.", 404
 
-    buffer = io.BytesIO()
-    c = canvas.Canvas(buffer, pagesize=A4)
-    largura, altura = A4
-
-    # Cabeçalho
-    c.setFillColor(colors.HexColor("#4a2c18"))
-    c.rect(0, altura - 3.2 * cm, largura, 3.2 * cm, fill=1, stroke=0)
-
-    c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 20)
-    c.drawString(2 * cm, altura - 1.5 * cm, "DECK & ART")
-    c.setFont("Helvetica", 10)
-    c.drawString(2 * cm, altura - 2.2 * cm, "Decks de Madeira • Hidromassagem • Piscinas • Pergolados • Manutenções")
-
-    c.setFont("Helvetica-Bold", 14)
-    c.drawRightString(largura - 2 * cm, altura - 1.5 * cm, f"ORDEM DE SERVIÇO: {ordem['numero_os']}")
-    c.setFont("Helvetica", 9)
-    data_str = ordem["criado_em"][:16] if ordem["criado_em"] else datetime.now().strftime("%Y-%m-%d %H:%M")
-    c.drawRightString(largura - 2 * cm, altura - 2.2 * cm, f"Emitida em: {data_str} | Status: {ordem['status']}")
-
-    y = altura - 4.5 * cm
-
-    # Dados do Cliente
-    c.setFillColor(colors.HexColor("#1c7c94"))
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(2 * cm, y, "DADOS DO CLIENTE")
-    y -= 0.25 * cm
-    c.setStrokeColor(colors.HexColor("#e2dcd0"))
-    c.line(2 * cm, y, largura - 2 * cm, y)
-    y -= 0.7 * cm
-
-    c.setFillColor(colors.HexColor("#262b2d"))
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(2 * cm, y, "Nome:")
-    c.setFont("Helvetica", 10)
-    c.drawString(4.5 * cm, y, ordem["cliente_nome"])
-    y -= 0.6 * cm
-
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(2 * cm, y, "WhatsApp:")
-    c.setFont("Helvetica", 10)
-    c.drawString(4.5 * cm, y, ordem["cliente_telefone"])
-    if ordem["cliente_email"]:
-        c.setFont("Helvetica-Bold", 10)
-        c.drawString(10.5 * cm, y, "E-mail:")
-        c.setFont("Helvetica", 10)
-        c.drawString(12.2 * cm, y, ordem["cliente_email"])
-    y -= 0.6 * cm
-
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(2 * cm, y, "Endereço:")
-    c.setFont("Helvetica", 10)
-    c.drawString(4.5 * cm, y, ordem["cliente_endereco"] or "Não informado")
-    y -= 1.2 * cm
-
-    # Dados do Serviço
-    c.setFillColor(colors.HexColor("#1c7c94"))
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(2 * cm, y, "DETALHES DO SERVIÇO")
-    y -= 0.25 * cm
-    c.line(2 * cm, y, largura - 2 * cm, y)
-    y -= 0.7 * cm
-
-    c.setFillColor(colors.HexColor("#262b2d"))
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(2 * cm, y, "Categoria:")
-    c.setFont("Helvetica", 10)
-    c.drawString(4.5 * cm, y, ordem["tipo_servico"])
-    y -= 0.8 * cm
-
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(2 * cm, y, "Descrição:")
-    y -= 0.55 * cm
-    c.setFont("Helvetica", 10)
-    linhas = quebrar_texto(c, ordem["descricao_servico"], largura - 4 * cm, "Helvetica", 10)
-    for linha in linhas:
-        c.drawString(2 * cm, y, linha)
-        y -= 0.55 * cm
-        if y < 6 * cm:
-            c.showPage()
-            y = altura - 3 * cm
-
-    y -= 0.8 * cm
-
-    # Valores e Pagamento
-    c.setFillColor(colors.HexColor("#f7f5f0"))
-    c.rect(2 * cm, y - 2.4 * cm, largura - 4 * cm, 2.8 * cm, fill=1, stroke=1)
-
-    c.setFillColor(colors.HexColor("#4a2c18"))
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(2.5 * cm, y - 0.1 * cm, "VALORES E CONDIÇÕES DE PAGAMENTO")
-
-    c.setFillColor(colors.HexColor("#262b2d"))
-    c.setFont("Helvetica-Bold", 12)
-    c.drawString(2.5 * cm, y - 0.95 * cm, f"Valor Total: {formatar_brl(ordem['valor_estimado'])}")
-
-    c.setFont("Helvetica", 10)
-    c.drawString(2.5 * cm, y - 1.55 * cm, f"Forma de pagamento: {ordem['forma_pagamento']}")
-    if ordem["parcelas"] > 1 and ordem["valor_estimado"] > 0:
-        valor_parcela = ordem["valor_estimado"] / ordem["parcelas"]
-        c.drawString(
-            2.5 * cm,
-            y - 2.05 * cm,
-            f"Parcelamento: {ordem['parcelas']}x de {formatar_brl(valor_parcela)} (dividimos em até 18x no cartão)"
-        )
-    else:
-        c.drawString(2.5 * cm, y - 2.05 * cm, "Condição: À vista (também dividimos em até 18x no cartão)")
-
-    # Rodapé
-    c.setFillColor(colors.HexColor("#5c6468"))
-    c.setFont("Helvetica", 9)
-    c.drawCentredString(largura / 2, 2.2 * cm, "Deck & Art | WhatsApp: (31) 98789-4164 | Instagram: @deckeart.hidromassagem")
-    c.drawCentredString(largura / 2, 1.7 * cm, "https://deckart.pythonanywhere.com/")
-
-    c.showPage()
-    c.save()
-    buffer.seek(0)
-
+    buffer = _gerar_pdf_os(ordem)
     return send_file(
         buffer,
         mimetype="application/pdf",
