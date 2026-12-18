@@ -10,6 +10,11 @@
     <style>
         body { background-color: #f7f5f0; color: #262b2d; font-family: 'Inter', sans-serif; }
         h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .tab-btn.active {
+            background-color: #4a2c18;
+            color: #ffffff;
+            border-color: #4a2c18;
+        }
     </style>
 </head>
 <body class="min-h-screen">
@@ -59,20 +64,34 @@
                 <span class="font-bold text-lg text-[#4a2c18]">DECK & ART</span>
                 <span class="text-xs px-2.5 py-1 rounded-full bg-[#ede8df] text-[#8b4c24] font-semibold hidden sm:inline">Admin</span>
             </div>
-            <nav class="hidden md:flex items-center gap-5 text-xs font-semibold uppercase tracking-wide text-[#5c6468]">
-                <a href="#depoimentos" class="hover:text-[#4a2c18]">Depoimentos</a>
-                <a href="#midias" class="hover:text-[#4a2c18]">Mídias</a>
-                <a href="#clientes" class="hover:text-[#4a2c18]">Clientes</a>
-                <a href="#ordens" class="hover:text-[#4a2c18]">Ordens de Serviço</a>
-            </nav>
             <div class="flex items-center gap-4 text-sm">
                 <a href="{{ url_for('index') }}" target="_blank" class="text-[#1c7c94] hover:underline font-medium">Ver Site</a>
                 <a href="{{ url_for('admin_logout') }}" class="px-3.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">Sair</a>
             </div>
         </div>
+
+        <!-- MENU DE ABAS -->
+        <div class="max-w-6xl mx-auto px-4 pb-3 flex flex-wrap gap-2">
+            <button type="button" onclick="abrirAba('depoimentos')" id="btn-aba-depoimentos"
+                class="tab-btn px-4 py-2 rounded-xl border border-[#e2dcd0] bg-[#f7f5f0] text-[#4a2c18] text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-comments"></i> Depoimentos ({{ pendentes|length }} pend.)
+            </button>
+            <button type="button" onclick="abrirAba('midias')" id="btn-aba-midias"
+                class="tab-btn px-4 py-2 rounded-xl border border-[#e2dcd0] bg-[#f7f5f0] text-[#4a2c18] text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-images"></i> Mídias ({{ midias|length }})
+            </button>
+            <button type="button" onclick="abrirAba('clientes')" id="btn-aba-clientes"
+                class="tab-btn px-4 py-2 rounded-xl border border-[#e2dcd0] bg-[#f7f5f0] text-[#4a2c18] text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-users"></i> Clientes ({{ clientes|length }})
+            </button>
+            <button type="button" onclick="abrirAba('ordens')" id="btn-aba-ordens"
+                class="tab-btn px-4 py-2 rounded-xl border border-[#e2dcd0] bg-[#f7f5f0] text-[#4a2c18] text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-file-invoice"></i> Ordens de Serviço ({{ ordens|length }})
+            </button>
+        </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-10 space-y-12">
+    <main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, msg in messages %}
                 <div class="p-4 rounded-xl text-sm {{ 'bg-red-50 text-red-700 border border-red-200' if category == 'erro' else 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
@@ -81,13 +100,11 @@
             {% endfor %}
         {% endwith %}
 
-        <!-- PENDENTES DE APROVAÇÃO -->
-        <section id="depoimentos">
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <h2 class="text-2xl font-bold text-[#4a2c18]">Aguardando Aprovação ({{ pendentes|length }})</h2>
-                    <p class="text-sm text-[#5c6468]">Revise as fotos e comentários antes de aparecerem no site.</p>
-                </div>
+        <!-- ABA: DEPOIMENTOS -->
+        <section id="aba-depoimentos" class="tab-panel space-y-10">
+            <div>
+                <h2 class="text-2xl font-bold text-[#4a2c18]">Aguardando Aprovação ({{ pendentes|length }})</h2>
+                <p class="text-sm text-[#5c6468]">Revise as fotos e comentários antes de aparecerem no site.</p>
             </div>
 
             {% if pendentes %}
@@ -124,50 +141,49 @@
                 Nenhum envio pendente no momento.
             </div>
             {% endif %}
-        </section>
 
-        <!-- JÁ PUBLICADOS NO SITE -->
-        <section>
-            <h2 class="text-2xl font-bold text-[#4a2c18] mb-6">Publicados no Site ({{ aprovados|length }})</h2>
+            <div class="pt-6 border-t border-[#e2dcd0]">
+                <h2 class="text-2xl font-bold text-[#4a2c18] mb-6">Publicados no Site ({{ aprovados|length }})</h2>
 
-            {% if aprovados %}
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {% for item in aprovados %}
-                <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm flex flex-col">
-                    <div class="h-48 bg-[#ede8df]">
-                        <img src="{{ url_for('static', filename='uploads/' + item['imagem']) }}" alt="Foto de {{ item['nome'] }}" class="w-full h-full object-cover">
-                    </div>
-                    <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-                        <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b4c24]">{{ item['servico'] }}</span>
-                            <h3 class="text-lg font-bold text-[#4a2c18] mt-0.5">{{ item['nome'] }}</h3>
-                            <p class="text-sm text-[#5c6468] mt-2 leading-relaxed">"{{ item['comentario'] }}"</p>
+                {% if aprovados %}
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for item in aprovados %}
+                    <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm flex flex-col">
+                        <div class="h-48 bg-[#ede8df]">
+                            <img src="{{ url_for('static', filename='uploads/' + item['imagem']) }}" alt="Foto de {{ item['nome'] }}" class="w-full h-full object-cover">
                         </div>
-                        <div class="flex gap-2 pt-2 border-t border-[#e2dcd0]">
-                            <form method="POST" action="{{ url_for('admin_ocultar', item_id=item['id']) }}" class="flex-1">
-                                <button type="submit" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">
-                                    Ocultar do Site
-                                </button>
-                            </form>
-                            <form method="POST" action="{{ url_for('admin_excluir', item_id=item['id']) }}" onsubmit="return confirm('Excluir este depoimento permanentemente?');">
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
+                        <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                            <div>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b4c24]">{{ item['servico'] }}</span>
+                                <h3 class="text-lg font-bold text-[#4a2c18] mt-0.5">{{ item['nome'] }}</h3>
+                                <p class="text-sm text-[#5c6468] mt-2 leading-relaxed">"{{ item['comentario'] }}"</p>
+                            </div>
+                            <div class="flex gap-2 pt-2 border-t border-[#e2dcd0]">
+                                <form method="POST" action="{{ url_for('admin_ocultar', item_id=item['id']) }}" class="flex-1">
+                                    <button type="submit" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">
+                                        Ocultar do Site
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin_excluir', item_id=item['id']) }}" onsubmit="return confirm('Excluir este depoimento permanentemente?');">
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
+                {% else %}
+                <div class="bg-white rounded-2xl border border-[#e2dcd0] p-8 text-center text-sm text-[#5c6468]">
+                    Ainda não há fotos/comentários aprovados para exibição.
+                </div>
+                {% endif %}
             </div>
-            {% else %}
-            <div class="bg-white rounded-2xl border border-[#e2dcd0] p-8 text-center text-sm text-[#5c6468]">
-                Ainda não há fotos/comentários aprovados para exibição.
-            </div>
-            {% endif %}
         </section>
 
-        <!-- GESTÃO DE FOTOS E VÍDEOS DO PORTFÓLIO -->
-        <section id="midias" class="pt-6 border-t border-[#e2dcd0] space-y-8">
+        <!-- ABA: MÍDIAS -->
+        <section id="aba-midias" class="tab-panel hidden space-y-8">
             <div>
                 <h2 class="text-2xl font-bold text-[#4a2c18]">Adicionar Foto ou Vídeo do Trabalho</h2>
                 <p class="text-sm text-[#5c6468]">Publique novos registros de obras diretamente na galeria ou na seção de vídeos do site.</p>
@@ -228,14 +244,15 @@
             {% endif %}
         </section>
 
-        <!-- CADASTRO DE CLIENTES -->
-        <section id="clientes" class="pt-6 border-t border-[#e2dcd0] space-y-6">
+        <!-- ABA: CLIENTES -->
+        <section id="aba-clientes" class="tab-panel hidden space-y-6">
             <div>
-                <h2 class="text-2xl font-bold text-[#4a2c18]">Cadastro de Clientes ({{ clientes|length }})</h2>
-                <p class="text-sm text-[#5c6468]">Cadastre o cliente primeiro para preencher automaticamente os dados na Ordem de Serviço.</p>
+                <h2 class="text-2xl font-bold text-[#4a2c18]">Clientes ({{ clientes|length }})</h2>
+                <p class="text-sm text-[#5c6468]">Cadastre novos clientes, busque por nome ou telefone e gerencie todos os registros.</p>
             </div>
 
             <form method="POST" action="{{ url_for('admin_novo_cliente') }}" class="bg-white rounded-3xl border border-[#e2dcd0] p-6 sm:p-8 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-[#1c7c94]">Cadastrar Novo Cliente</h3>
                 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Nome Completo *</label>
@@ -265,10 +282,21 @@
                 </button>
             </form>
 
-            {% if clientes %}
+            <!-- BUSCA DE CLIENTES -->
             <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm">
+                <div class="p-4 border-b border-[#e2dcd0] flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-[#4a2c18]">Todos os Clientes</h3>
+                    <div class="relative w-full sm:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5c6468] text-xs"></i>
+                        <input type="text" id="busca_clientes" oninput="filtrarTabela('busca_clientes', 'tabela_clientes')"
+                               placeholder="Buscar por nome, telefone ou endereço..."
+                               class="w-full pl-9 pr-4 py-2 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                </div>
+
+                {% if clientes %}
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
+                    <table id="tabela_clientes" class="w-full text-sm text-left">
                         <thead class="bg-[#ede8df] text-[#4a2c18] text-xs uppercase">
                             <tr>
                                 <th class="px-4 py-3">Nome</th>
@@ -302,18 +330,21 @@
                         </tbody>
                     </table>
                 </div>
+                {% else %}
+                <div class="p-8 text-center text-sm text-[#5c6468]">Nenhum cliente cadastrado ainda.</div>
+                {% endif %}
             </div>
-            {% endif %}
         </section>
 
-        <!-- ORDENS DE SERVIÇO -->
-        <section id="ordens" class="pt-6 border-t border-[#e2dcd0] space-y-6">
+        <!-- ABA: ORDENS DE SERVIÇO -->
+        <section id="aba-ordens" class="tab-panel hidden space-y-6">
             <div>
                 <h2 class="text-2xl font-bold text-[#4a2c18]">Ordens de Serviço ({{ ordens|length }})</h2>
-                <p class="text-sm text-[#5c6468]">Digite o nome do cliente cadastrado para preencher automaticamente os dados, escolha o serviço e gere o PDF (parcelamento em até 18x).</p>
+                <p class="text-sm text-[#5c6468]">Emita novas OS com parcelamento em até 18x, busque por cliente ou número e gerencie todas as ordens.</p>
             </div>
 
             <form method="POST" action="{{ url_for('admin_nova_os') }}" class="bg-white rounded-3xl border border-[#e2dcd0] p-6 sm:p-8 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-[#8b4c24]">Gerar Nova Ordem de Serviço</h3>
                 <div class="grid sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold uppercase text-[#5c6468] mb-1">Nome do Cliente *</label>
@@ -381,10 +412,21 @@
                 </button>
             </form>
 
-            {% if ordens %}
+            <!-- BUSCA DE ORDENS DE SERVIÇO -->
             <div class="bg-white rounded-2xl border border-[#e2dcd0] overflow-hidden shadow-sm">
+                <div class="p-4 border-b border-[#e2dcd0] flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-[#4a2c18]">Todas as Ordens de Serviço</h3>
+                    <div class="relative w-full sm:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5c6468] text-xs"></i>
+                        <input type="text" id="busca_ordens" oninput="filtrarTabela('busca_ordens', 'tabela_ordens')"
+                               placeholder="Buscar por OS, cliente, serviço ou status..."
+                               class="w-full pl-9 pr-4 py-2 rounded-xl bg-[#f7f5f0] border border-[#e2dcd0] text-sm focus:outline-none focus:border-[#8b4c24]">
+                    </div>
+                </div>
+
+                {% if ordens %}
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
+                    <table id="tabela_ordens" class="w-full text-sm text-left">
                         <thead class="bg-[#ede8df] text-[#4a2c18] text-xs uppercase">
                             <tr>
                                 <th class="px-4 py-3">OS</th>
@@ -430,8 +472,10 @@
                         </tbody>
                     </table>
                 </div>
+                {% else %}
+                <div class="p-8 text-center text-sm text-[#5c6468]">Nenhuma ordem de serviço cadastrada ainda.</div>
+                {% endif %}
             </div>
-            {% endif %}
         </section>
     </main>
 
@@ -476,6 +520,38 @@
     </div>
 
     <script>
+        // Controle de abas
+        const ABAS_VALIDAS = ['depoimentos', 'midias', 'clientes', 'ordens'];
+
+        function abrirAba(nome) {
+            if (!ABAS_VALIDAS.includes(nome)) nome = 'depoimentos';
+
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(`aba-${nome}`).classList.remove('hidden');
+            document.getElementById(`btn-aba-${nome}`).classList.add('active');
+
+            history.replaceState(null, '', `#${nome}`);
+        }
+
+        // Abre a aba correspondente à âncora da URL ao carregar
+        window.addEventListener('DOMContentLoaded', () => {
+            const hash = (window.location.hash || '').replace('#', '');
+            abrirAba(ABAS_VALIDAS.includes(hash) ? hash : 'depoimentos');
+        });
+
+        // Filtro de busca instantâneo nas tabelas
+        function filtrarTabela(inputId, tabelaId) {
+            const termo = document.getElementById(inputId).value.toLowerCase().trim();
+            const tabela = document.getElementById(tabelaId);
+            if (!tabela) return;
+            tabela.querySelectorAll('tbody tr').forEach(tr => {
+                const texto = tr.innerText.toLowerCase();
+                tr.style.display = texto.includes(termo) ? '' : 'none';
+            });
+        }
+
         // Autocompletar cliente na OS
         const osClienteNome = document.getElementById('os_cliente_nome');
         const listaClientesOs = document.getElementById('lista_clientes_os');
